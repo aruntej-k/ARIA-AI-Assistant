@@ -105,6 +105,7 @@ export default function App() {
   const {
     messages, isLoading, fuzzyPending,
     sendMessage, showWelcome, fuzzyConfirmRun, fuzzyConfirmAsk,
+    confirmAction, dismissAction,
   } = useChat({
     ollamaRunning, ollamaModel, ollamaHost,
     claudeApiKey, geminiApiKey, aiMode, sysInfo,
@@ -124,7 +125,7 @@ export default function App() {
       ]);
 
       // Config
-      if (cfgRes.status === 'fulfilled') {
+      if (cfgRes.status === 'fulfilled' && cfgRes.value?.ok) {
         const cfg = cfgRes.value?.config || {};
         if (cfg.apiKey)         setClaudeApiKey(cfg.apiKey);
         if (cfg.geminiApiKey)   setGeminiApiKey(cfg.geminiApiKey);
@@ -132,7 +133,12 @@ export default function App() {
         if (cfg.ollamaHost)     setOllamaHost(cfg.ollamaHost);
         if (cfg.ollamaModel)    setOllamaModel(cfg.ollamaModel);
         if (cfg.hotwordEnabled) setHotwordEnabled(cfg.hotwordEnabled);
-      } else { console.warn('Config error:', cfgRes.reason); }
+      } else {
+        console.warn(
+          'Config error:',
+          cfgRes.status === 'rejected' ? cfgRes.reason : cfgRes.value?.error,
+        );
+      }
 
       // SysInfo
       if (sysRes.status === 'fulfilled' && sysRes.value?.ok) {
@@ -239,19 +245,26 @@ export default function App() {
   }, [showToast, ollamaHost]);
 
   const handleClaudeKeySave = useCallback(async (key) => {
-    setClaudeApiKey(key);
     try {
-      await window.aria.storeApiKey(key);
-      await window.aria.saveConfig({ apiKey: key });
-    } catch(_) {}
+      const result = await window.aria.saveConfig({ apiKey: key });
+      if (!result.ok) throw new Error(result.error || 'Could not save Claude key.');
+      setClaudeApiKey(key);
+    } catch(error) {
+      showToast(`Claude key save failed: ${error.message}`, 'error');
+      return;
+    }
     showToast('Claude key saved!', 'success');
   }, [showToast]);
 
   const handleGeminiKeySave = useCallback(async (key) => {
-    setGeminiApiKey(key);
     try {
-      await window.aria.saveConfig({ geminiApiKey: key });
-    } catch(_) {}
+      const result = await window.aria.saveConfig({ geminiApiKey: key });
+      if (!result.ok) throw new Error(result.error || 'Could not save Gemini key.');
+      setGeminiApiKey(key);
+    } catch(error) {
+      showToast(`Gemini key save failed: ${error.message}`, 'error');
+      return;
+    }
     showToast('Gemini key saved!', 'success');
   }, [showToast]);
 
@@ -272,6 +285,8 @@ export default function App() {
             fuzzyPending={fuzzyPending}
             onFuzzyRun={fuzzyConfirmRun}
             onFuzzyAsk={fuzzyConfirmAsk}
+            onConfirmAction={confirmAction}
+            onDismissAction={dismissAction}
             onSendMessage={sendMessage}
             autocompleteMatches={autocompleteMatches}
             whisperReady={whisperReady}

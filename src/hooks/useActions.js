@@ -1,5 +1,12 @@
 import { useCallback } from 'react';
 
+const SUPPORTED_ACTIONS = new Set([
+  'launch_app', 'web_search', 'open_url', 'open_file', 'open_folder',
+  'list_files', 'search_files', 'create_file', 'create_folder', 'rename',
+  'delete', 'screenshot', 'clipboard_write', 'clipboard_read', 'sys_info',
+  'open_settings', 'run_cmd', 'kill_app',
+]);
+
 // ── Execute a pre-parsed action object ──────────────────────────
 export function useActions({ onFilesNavigate, onSysInfoUpdate } = {}) {
 
@@ -78,7 +85,14 @@ export function useActions({ onFilesNavigate, onSysInfoUpdate } = {}) {
           return await window.aria.sysOpenSettings(action.setting);
 
         case 'run_cmd':
-          return await window.aria.sysRunCommand(action.command);
+          if (typeof action.command !== 'string' || !action.command.trim()) {
+            return { ok: false, error: 'No command was provided.' };
+          }
+          return {
+            ok: true,
+            commandDraft: action.command.trim(),
+            message: 'Command drafted only; ARIA did not execute it.',
+          };
 
         case 'kill_app':
           return await window.aria.appKill(action.name);
@@ -91,8 +105,8 @@ export function useActions({ onFilesNavigate, onSysInfoUpdate } = {}) {
     }
   }, [onFilesNavigate, onSysInfoUpdate]);
 
-  // ── Parse AI text response and run the extracted action ──────
-  const parseAndRun = useCallback(async (text, originalPhrase, onMemorySave) => {
+  // ── Parse an AI response into a proposed action; execution requires approval ──
+  const parseAndRun = useCallback(async (text) => {
     let jsonStr = null;
 
     const m1 = text.match(/```json\s*([\s\S]*?)\s*```/);
@@ -131,17 +145,18 @@ export function useActions({ onFilesNavigate, onSysInfoUpdate } = {}) {
       const un = jsonStr.match(/"url"\s*:\s*"([^"]+)"/);    if (un) action.url     = un[1];
     }
 
-    if (!action?.action) return null;
-    console.log('[ARIA action]', JSON.stringify(action));
-
-    const result = await runAction(action);
-
-    if (result?.ok !== false && originalPhrase) {
-      await onMemorySave?.(originalPhrase, action);
+    if (!action || typeof action !== 'object' || typeof action.action !== 'string') {
+      return { ok: false, error: 'The proposed action is invalid.' };
+    }
+    if (!SUPPORTED_ACTIONS.has(action.action)) {
+      return { ok: false, error: `Unsupported action: ${action.action}` };
+    }
+    if (action.action === 'run_cmd' && (typeof action.command !== 'string' || !action.command.trim())) {
+      return { ok: false, error: 'The proposed command is empty.' };
     }
 
-    return result;
-  }, [runAction]);
+    return { action };
+  }, []);
 
   return { runAction, parseAndRun };
 }

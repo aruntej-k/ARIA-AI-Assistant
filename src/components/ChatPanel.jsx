@@ -11,7 +11,7 @@ const SUGGESTIONS = [
 ];
 
 // ── Single message bubble ────────────────────────────────────────
-function Message({ msg }) {
+function Message({ msg, onConfirmAction, onDismissAction }) {
   const isUser = msg.role === 'user';
   const bubbleHtml = msg.isStreaming
     ? (msg.text
@@ -27,6 +27,41 @@ function Message({ msg }) {
           className="msg-bubble"
           dangerouslySetInnerHTML={{ __html: bubbleHtml + (msg.result ? renderResult(msg.result) : '') }}
         />
+        {msg.pendingAction?.action === 'run_cmd' && (
+          <CommandDraft
+            command={msg.pendingAction.command}
+            title="Command draft — ARIA did not run this"
+            onDismiss={() => onDismissAction(msg.id)}
+          />
+        )}
+        {msg.result?.commandDraft && (
+          <CommandDraft
+            command={msg.result.commandDraft}
+            title="Command draft — ARIA did not run this"
+          />
+        )}
+        {msg.pendingAction && msg.pendingAction.action !== 'run_cmd' && (
+          <div className="action-review">
+            <div className="action-review-title">AI-proposed action</div>
+            <div className="action-review-description">{describeAction(msg.pendingAction)}</div>
+            <div className="action-review-actions">
+              <button
+                className="voice-confirm-btn send"
+                disabled={msg.actionRunning}
+                onClick={() => onConfirmAction(msg.id)}
+              >
+                {msg.actionRunning ? 'Running…' : 'Approve & run'}
+              </button>
+              <button
+                className="voice-confirm-btn cancel"
+                disabled={msg.actionRunning}
+                onClick={() => onDismissAction(msg.id)}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
         <div className="msg-time" style={{ display:'flex', gap:8, alignItems:'center' }}>
           {msg.timestamp}
           {msg.model && (
@@ -35,6 +70,32 @@ function Message({ msg }) {
             </span>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function CommandDraft({ command, title, onDismiss }) {
+  const [copyMessage, setCopyMessage] = useState('');
+  const copy = async () => {
+    try {
+      const result = await window.aria.clipboardWrite(command);
+      setCopyMessage(result.ok ? 'Copied' : result.error || 'Could not copy');
+    } catch (error) {
+      setCopyMessage(error.message || 'Could not copy');
+    }
+  };
+
+  return (
+    <div className="action-review command-draft">
+      <div className="action-review-title">{title}</div>
+      <pre>{command}</pre>
+      <div className="action-review-actions">
+        <button className="voice-confirm-btn send" onClick={copy}>Copy draft</button>
+        {onDismiss && (
+          <button className="voice-confirm-btn cancel" onClick={onDismiss}>Dismiss</button>
+        )}
+        {copyMessage && <span className="draft-copy-status">{copyMessage}</span>}
       </div>
     </div>
   );
@@ -69,6 +130,7 @@ function TypingIndicator() {
 export default function ChatPanel({
   messages, isLoading,
   fuzzyPending, onFuzzyRun, onFuzzyAsk,
+  onConfirmAction, onDismissAction,
   onSendMessage,
   autocompleteMatches,
   whisperReady, whisperSettingUp,
@@ -225,7 +287,14 @@ export default function ChatPanel({
     <div id="panel-chat">
       {/* Messages */}
       <div id="messages">
-        {messages.map(msg => <Message key={msg.id} msg={msg} />)}
+        {messages.map(msg => (
+          <Message
+            key={msg.id}
+            msg={msg}
+            onConfirmAction={onConfirmAction}
+            onDismissAction={onDismissAction}
+          />
+        ))}
         {isLoading && messages[messages.length - 1]?.role === 'user' && !messages.some(m => m.isStreaming) && (
           <TypingIndicator />
         )}
@@ -265,7 +334,9 @@ export default function ChatPanel({
               </div>
             </div>
             <div className="voice-confirm-actions">
-              <button className="voice-confirm-btn send"   onClick={onFuzzyRun}>▶ Run again</button>
+              <button className="voice-confirm-btn send" onClick={onFuzzyRun}>
+                {fuzzyPending.entry.action?.action === 'run_cmd' ? 'Show draft' : '▶ Run again'}
+              </button>
               <button className="voice-confirm-btn cancel" onClick={onFuzzyAsk}>🤖 Ask AI</button>
             </div>
           </div>
@@ -342,7 +413,7 @@ function describeAction(action) {
     case 'clipboard_read':  return 'Read clipboard';
     case 'sys_info':        return 'Show system info';
     case 'open_settings':   return `Settings: ${action.setting}`;
-    case 'run_cmd':         return `Run: ${action.command}`;
+    case 'run_cmd':         return 'Draft shell command (not executed)';
     case 'kill_app':        return `Kill: ${action.name}`;
     default:                return action.action;
   }

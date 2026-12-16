@@ -34,7 +34,6 @@ contextBridge.exposeInMainWorld('aria', {
   clipboardWrite: (text) => ipcRenderer.invoke('clipboard-write', text),
   clipboardRead: () => ipcRenderer.invoke('clipboard-read'),
   sysScreenshot: () => ipcRenderer.invoke('sys-screenshot'),
-  sysRunCommand: (cmd) => ipcRenderer.invoke('sys-run-command', cmd),
   sysOpenSettings: (setting) => ipcRenderer.invoke('sys-open-settings', setting),
 
   // Claude AI

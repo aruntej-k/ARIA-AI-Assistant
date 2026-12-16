@@ -33,6 +33,7 @@ function buildPrompt(sysInfo) {
 Reply: one sentence + JSON.
 Example: Opening Chrome.\`\`\`json\n{"action":"launch_app","name":"chrome"}\`\`\`
 Actions: launch_app(name) web_search(query,engine) open_url(url) open_file(path) open_folder(path) list_files(path) search_files(query,dir) create_file(path,content) create_folder(path) rename(pat[...]
+Command requests: return run_cmd(command) as a draft only; ARIA never executes it.
 Apps: chrome firefox edge notepad calculator vlc spotify discord zoom vscode word excel cmd powershell explorer
 Vague: bored→web_search youtube | music→launch spotify | write→launch notepad | code→launch vscode | chat→launch discord | screenshot→screenshot | stats→sys_info
 Rule: always output JSON. One sentence only.`;
@@ -51,7 +52,7 @@ const nextId = () => ++_msgId;
 // ── Hook ─────────────────────────────────────────────────────────
 export function useChat({
   ollamaRunning, ollamaModel, ollamaHost,
-  claudeApiKey, aiMode, sysInfo,
+  claudeApiKey, geminiApiKey, aiMode, sysInfo,
   parseAndRun, runAction,
   memoryExactMatch, memoryFuzzyMatch, memorySave,
   showToast,
@@ -61,6 +62,7 @@ export function useChat({
   const [history,      setHistory]      = useState([]);
   const [isLoading,    setIsLoading]    = useState(false);
   const [fuzzyPending, setFuzzyPending] = useState(null);
+  const runningActionIds = useRef(new Set());
 
   // Cache the system prompt — rebuild only when sysInfo changes
   const promptRef = useRef('');
@@ -79,8 +81,11 @@ export function useChat({
   const addUserMsg  = useCallback((text) =>
     setMessages(prev => [...prev, { id: nextId(), role: 'user', text, timestamp: nowStr() }]), []);
 
-  const addAiMsg = useCallback((text, result, model, elapsed) =>
-    setMessages(prev => [...prev, { id: nextId(), role: 'ai', text, result, model, elapsed, timestamp: nowStr() }]), []);
+  const addAiMsg = useCallback((text, result, model, elapsed, pendingAction = null, originalPhrase = null) =>
+    setMessages(prev => [...prev, {
+      id: nextId(), role: 'ai', text, result, model, elapsed, timestamp: nowStr(),
+      ...(pendingAction ? { pendingAction, originalPhrase } : {}),
+    }]), []);
 
   const pushHistory = useCallback((role, content) =>
     setHistory(prev => [...prev.slice(-10), { role, content }]), []);
@@ -98,24 +103,13 @@ export function useChat({
     const useOllama = ollamaRunning && ollamaModel && aiMode === 'ollama';
     const useClaude = claudeApiKey  && aiMode === 'claude';
 
-    // ── Exact memory match → instant bypass ───────────────────
+    // Both exact and fuzzy memory matches require the user to confirm before running.
     const exactHit = memoryExactMatch(text);
-    if (exactHit) {
-      addUserMsg(text);
-      setIsLoading(true);
-      const result = await runAction(exactHit.action);
-      setIsLoading(false);
-      addAiMsg(`Running **${exactHit.phrase}**`, result, '⚡ instant');
-      await memorySave(exactHit.phrase, exactHit.action);
-      return;
-    }
-
-    // ── Fuzzy match → show confirm bar ─────────────────────────
-    const fuzzyHit = memoryFuzzyMatch(text);
-    if (fuzzyHit) {
+    const memoryHit = exactHit || memoryFuzzyMatch(text);
+    if (memoryHit) {
       addUserMsg(text);
       pushHistory('user', text);
-      setFuzzyPending({ entry: fuzzyHit, originalText: text });
+      setFuzzyPending({ entry: memoryHit, originalText: text, exact: Boolean(exactHit) });
       return;
     }
 
@@ -140,9 +134,9 @@ export function useChat({
     }
   }, [
     isLoading, ollamaRunning, ollamaModel, ollamaHost,
-    claudeApiKey, aiMode, history,
-    memoryExactMatch, memoryFuzzyMatch, memorySave,
-    addUserMsg, addAiMsg, pushHistory, runAction, showToast,
+    claudeApiKey, geminiApiKey, aiMode, history,
+    memoryExactMatch, memoryFuzzyMatch,
+    addUserMsg, pushHistory, showToast,
   ]);
 
   // ── Ollama streaming ──────────────────────────────────────────
@@ -198,12 +192,14 @@ export function useChat({
 
       const elapsed = ((Date.now() - startMs) / 1000).toFixed(1);
       const display = stripJson(fullText);
-      const result  = await parseAndRun(fullText, originalText, memorySave);
+      const parsed = await parseAndRun(fullText);
 
       updateStreamMsg(msgId, {
         text: display || '✓',
         isStreaming: false,
-        result,
+        result: parsed?.error ? parsed : null,
+        pendingAction: parsed?.action || null,
+        originalPhrase: parsed?.action ? originalText : null,
         model: ollamaModel,
         elapsed,
       });
@@ -229,7 +225,7 @@ export function useChat({
       setIsLoading(false);
       updateStreamMsg(msgId, { text: `⚠️ ${r.error}`, isStreaming: false });
     }
-  }, [ollamaModel, ollamaHost, parseAndRun, memorySave, updateStreamMsg, pushHistory]);
+  }, [ollamaModel, ollamaHost, parseAndRun, updateStreamMsg, pushHistory]);
 
   // ── Claude non-streaming ──────────────────────────────────────
   const _claudeRequest = useCallback(async (originalText, ctx, prompt) => {
@@ -239,14 +235,14 @@ export function useChat({
       if (!r.ok) { addAiMsg(`⚠️ ${r.error}`, null, 'Claude'); return; }
       const raw     = (r.content || []).map(c => c.text || '').join('');
       const display = stripJson(raw);
-      const result  = await parseAndRun(raw, originalText, memorySave);
-      addAiMsg(display || '✓', result, 'Claude');
+      const parsed = await parseAndRun(raw);
+      addAiMsg(display || '✓', parsed?.error ? parsed : null, 'Claude', undefined, parsed?.action, originalText);
       pushHistory('assistant', raw);
     } catch(e) {
       setIsLoading(false);
       addAiMsg(`⚠️ ${e.message}`, null, 'Claude');
     }
-  }, [claudeApiKey, parseAndRun, memorySave, addAiMsg, pushHistory]);
+  }, [claudeApiKey, parseAndRun, addAiMsg, pushHistory]);
 
   const _geminiRequest = useCallback(async (originalText, ctx, prompt) => {
     try {
@@ -254,14 +250,46 @@ export function useChat({
       setIsLoading(false);
       if (!r.ok) { addAiMsg(`⚠️ ${r.error}`, null, 'Gemini'); return; }
       const display = stripJson(r.text);
-      const result  = await parseAndRun(r.text, originalText, memorySave);
-      addAiMsg(display || '✓', result, 'Gemini');
+      const parsed = await parseAndRun(r.text);
+      addAiMsg(display || '✓', parsed?.error ? parsed : null, 'Gemini', undefined, parsed?.action, originalText);
       pushHistory('assistant', r.text);
     } catch(e) {
       setIsLoading(false);
       addAiMsg(`⚠️ ${e.message}`, null, 'Gemini');
     }
-  }, [geminiApiKey, parseAndRun, memorySave, addAiMsg, pushHistory]);
+  }, [geminiApiKey, parseAndRun, addAiMsg, pushHistory]);
+
+  const confirmAction = useCallback(async (messageId) => {
+    const message = messages.find(item => item.id === messageId);
+    if (!message?.pendingAction || runningActionIds.current.has(messageId)) return;
+
+    runningActionIds.current.add(messageId);
+    updateStreamMsg(messageId, { actionRunning: true });
+    let result;
+    try {
+      result = await runAction(message.pendingAction);
+    } catch (error) {
+      result = { ok: false, error: error.message };
+    } finally {
+      runningActionIds.current.delete(messageId);
+    }
+
+    updateStreamMsg(messageId, {
+      actionRunning: false,
+      pendingAction: null,
+      result,
+    });
+    if (result?.ok && message.pendingAction.action !== 'run_cmd' && message.originalPhrase) {
+      await memorySave(message.originalPhrase, message.pendingAction);
+    }
+  }, [messages, runAction, memorySave, updateStreamMsg]);
+
+  const dismissAction = useCallback((messageId) => {
+    updateStreamMsg(messageId, {
+      pendingAction: null,
+      result: { ok: false, error: 'Action dismissed; nothing was run.' },
+    });
+  }, [updateStreamMsg]);
 
   // ── Fuzzy confirm actions ─────────────────────────────────────
   const fuzzyConfirmRun = useCallback(async () => {
@@ -273,7 +301,9 @@ export function useChat({
     const result = await runAction(entry.action);
     setIsLoading(false);
     addAiMsg(`Running **${entry.phrase}**`, result, '⚡ memory');
-    await memorySave(entry.phrase, entry.action);
+    if (result?.ok && entry.action.action !== 'run_cmd') {
+      await memorySave(entry.phrase, entry.action);
+    }
   }, [fuzzyPending, runAction, addAiMsg, memorySave]);
 
   const fuzzyConfirmAsk = useCallback(async () => {
@@ -294,7 +324,7 @@ export function useChat({
     else if (useClaude) await _claudeRequest(originalText, ctx, prompt);
     else if (useGemini) await _geminiRequest(originalText, ctx, prompt);
   }, [
-    fuzzyPending, ollamaRunning, ollamaModel, claudeApiKey,
+    fuzzyPending, ollamaRunning, ollamaModel, claudeApiKey, geminiApiKey,
     aiMode, history, _streamOllama, _claudeRequest, _geminiRequest, showToast,
   ]);
 
@@ -307,6 +337,7 @@ export function useChat({
     messages, isLoading, fuzzyPending,
     sendMessage, showWelcome, clearMessages,
     fuzzyConfirmRun, fuzzyConfirmAsk,
+    confirmAction, dismissAction,
     setFuzzyPending,
   };
 }

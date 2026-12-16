@@ -20,7 +20,7 @@ function describeAction(action) {
     case 'clipboard_read':  return 'Read clipboard';
     case 'sys_info':        return 'Show system info';
     case 'open_settings':   return `Settings: ${action.setting}`;
-    case 'run_cmd':         return `Run: ${action.command}`;
+    case 'run_cmd':         return 'Draft shell command (not executed)';
     case 'kill_app':        return `Kill: ${action.name}`;
     default:                return action.action;
   }
