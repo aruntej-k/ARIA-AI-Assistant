@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, clipboard, globalShortcut, Tray, Menu, nativeImage, dialog, screen, desktopCapturer, session } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, clipboard, globalShortcut, Tray, Menu, nativeImage, dialog, screen, desktopCapturer, session, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -219,8 +219,17 @@ ipcMain.handle('fs-write', async (_, filePath, content) => {
 ipcMain.handle('app-launch', async (_, appName) => {
   try {
     const cmd = getLaunchCommand(appName);
-    exec(cmd, { shell: true }, (err) => {
-      if (err) console.log('Launch note:', err.message);
+    await new Promise((resolve, reject) => {
+      const child = spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', cmd], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      child.once('error', reject);
+      child.once('spawn', () => {
+        child.unref();
+        resolve();
+      });
     });
     return { ok: true, message: `Launching: ${appName}` };
   } catch (e) { return { ok: false, error: e.message }; }
@@ -333,13 +342,6 @@ ipcMain.handle('sys-screenshot', async () => {
   } catch (e) { return { ok: false, error: e.message }; }
 });
 
-ipcMain.handle('sys-run-command', async (_, cmd) => {
-  try {
-    const output = execSync(cmd, { encoding: 'utf8', timeout: 10000 });
-    return { ok: true, output };
-  } catch (e) { return { ok: false, error: e.message, output: e.stdout }; }
-});
-
 ipcMain.handle('sys-open-settings', async (_, setting) => {
   try {
     const settingsMap = {
@@ -360,39 +362,98 @@ ipcMain.handle('sys-open-settings', async (_, setting) => {
 
 function getConfigPath() { return path.join(app.getPath('userData'), 'config.json'); }
 
+const SECRET_CONFIG_KEYS = ['apiKey', 'geminiApiKey'];
+const ENCRYPTED_SECRET_PREFIX = 'safeStorage:v1:';
+const ALLOWED_CONFIG_KEYS = new Set([
+  ...SECRET_CONFIG_KEYS, 'aiMode', 'ollamaHost', 'ollamaModel', 'hotwordEnabled',
+]);
+
+function readStoredConfig() {
+  const configPath = getConfigPath();
+  if (!fs.existsSync(configPath)) return { config: {}, needsMigration: false };
+
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    throw new Error('The saved config must be a JSON object.');
+  }
+
+  let needsMigration = false;
+  for (const key of SECRET_CONFIG_KEYS) {
+    const value = config[key];
+    if (typeof value !== 'string' || !value) continue;
+    if (value.startsWith(ENCRYPTED_SECRET_PREFIX)) {
+      if (!safeStorage.isEncryptionAvailable()) {
+        throw new Error('Secure storage is unavailable; API keys cannot be decrypted.');
+      }
+      const encrypted = Buffer.from(value.slice(ENCRYPTED_SECRET_PREFIX.length), 'base64');
+      config[key] = safeStorage.decryptString(encrypted);
+    } else {
+      needsMigration = true;
+    }
+  }
+  return { config, needsMigration };
+}
+
+function writeStoredConfig(config) {
+  const stored = { ...config };
+  for (const key of SECRET_CONFIG_KEYS) {
+    const value = stored[key];
+    if (typeof value !== 'string' || !value) continue;
+    if (!safeStorage.isEncryptionAvailable()) {
+      throw new Error('Secure storage is unavailable; API keys were not saved.');
+    }
+    const encrypted = safeStorage.encryptString(value).toString('base64');
+    stored[key] = `${ENCRYPTED_SECRET_PREFIX}${encrypted}`;
+  }
+  fs.writeFileSync(getConfigPath(), JSON.stringify(stored, null, 2));
+}
+
 function loadConfig() {
-  try {
-    const p = getConfigPath();
-    if (!fs.existsSync(p)) return {};
-    return JSON.parse(fs.readFileSync(p, 'utf8'));
-  } catch { return {}; }
+  const { config, needsMigration } = readStoredConfig();
+  if (needsMigration) writeStoredConfig(config);
+  return config;
 }
 
 function saveConfig(updates) {
   try {
-    const p = getConfigPath();
+    if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
+      throw new Error('Config updates must be an object.');
+    }
+    const unknownKeys = Object.keys(updates).filter(key => !ALLOWED_CONFIG_KEYS.has(key));
+    if (unknownKeys.length) throw new Error(`Unsupported config key: ${unknownKeys[0]}`);
     const config = loadConfig();
     Object.assign(config, updates);
-    fs.writeFileSync(p, JSON.stringify(config, null, 2));
-    return true;
-  } catch { return false; }
+    writeStoredConfig(config);
+    return { ok: true };
+  } catch (e) {
+    console.error('[ARIA] Config save failed:', e.message);
+    return { ok: false, error: e.message };
+  }
 }
 
 ipcMain.handle('store-api-key', async (_, key) => {
-  return saveConfig({ apiKey: key }) ? { ok: true } : { ok: false, error: 'Failed to save' };
+  return saveConfig({ apiKey: key });
 });
 
 ipcMain.handle('get-api-key', async () => {
-  const config = loadConfig();
-  return { ok: true, key: config.apiKey || null };
+  try {
+    const config = loadConfig();
+    return { ok: true, key: config.apiKey || null };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
 });
 
 ipcMain.handle('save-config', async (_, updates) => {
-  return saveConfig(updates) ? { ok: true } : { ok: false, error: 'Failed to save' };
+  return saveConfig(updates);
 });
 
 ipcMain.handle('load-config', async () => {
-  return { ok: true, config: loadConfig() };
+  try {
+    return { ok: true, config: loadConfig() };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
 });
 
 // ─── COMMAND MEMORY ───────────────────────────────────────────────────
@@ -848,8 +909,11 @@ function getLaunchCommand(appName) {
     'slack': 'start slack',
     'teams': 'start teams',
   };
+  if (typeof appName !== 'string') throw new Error('App name must be text.');
   const key = appName.toLowerCase().trim();
-  return apps[key] || `start ${appName}`;
+  const command = apps[key];
+  if (!command) throw new Error('That app is not in the approved launch list.');
+  return command;
 }
 
 function formatUptime(seconds) {

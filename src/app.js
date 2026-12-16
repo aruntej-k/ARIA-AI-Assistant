@@ -523,7 +523,15 @@ async function parseAndRunAction(action) {
         return r;
       }
       case 'open_settings':   return await window.aria.sysOpenSettings(action.setting);
-      case 'run_cmd':         return await window.aria.sysRunCommand(action.command);
+      case 'run_cmd':
+        if (typeof action.command !== 'string' || !action.command.trim()) {
+          return { ok: false, error: 'No command was provided.' };
+        }
+        return {
+          ok: true,
+          commandDraft: action.command.trim(),
+          message: 'Command drafted only; ARIA did not execute it.',
+        };
       case 'kill_app':        return await window.aria.appKill(action.name);
       default: return { ok: false, error: `Unknown action: ${action.action}` };
     }
@@ -1156,7 +1164,7 @@ function describeAction(action) {
     case 'clipboard_read':  return 'Read clipboard';
     case 'sys_info':        return 'Show system info';
     case 'open_settings':   return `Settings: ${action.setting}`;
-    case 'run_cmd':         return `Run: ${action.command}`;
+    case 'run_cmd':         return 'Draft shell command (not executed)';
     case 'kill_app':        return `Kill: ${action.name}`;
     default:                return action.action;
   }

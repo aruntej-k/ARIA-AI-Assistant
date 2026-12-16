@@ -75,6 +75,56 @@
 .msg-result.success { background: rgba(0,255,136,0.05); border-color: rgba(0,255,136,0.2); color: var(--green); }
 .msg-result.error   { background: rgba(255,68,102,0.05); border-color: rgba(255,68,102,0.2); color: var(--red); }
 
+.action-review {
+  margin-top: 6px;
+  padding: 11px 13px;
+  border: 1px solid rgba(255,190,80,0.28);
+  border-radius: 9px;
+  background: rgba(255,170,50,0.06);
+}
+.action-review-title {
+  color: var(--amber, #ffbd5b);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+.action-review-description {
+  margin-top: 5px;
+  color: var(--text);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.action-review-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+}
+.action-review-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.command-draft pre {
+  max-height: 180px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 9px 10px;
+  border: 1px solid rgba(0,212,255,0.12);
+  border-radius: 6px;
+  background: rgba(0,0,0,0.28);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.draft-copy-status {
+  color: var(--text-dim);
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
 /* ── Typing indicator ────────────────────────────────────────── */
 .typing-indicator { display: flex; gap: 5px; align-items: center; }
 .typing-dot {
