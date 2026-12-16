@@ -96,9 +96,11 @@ export default function App() {
   }, [sysInfo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Action executor ───────────────────────────────────────────
+  const onSysInfoUpdate = useCallback((info) => setSysInfo(info), []);
+  const onFilesNavigate = useCallback((path) => setFilesPath(path), []);
   const { runAction, parseAndRun } = useActions({
-    onSysInfoUpdate:  (info) => setSysInfo(info),
-    onFilesNavigate:  (path) => { setFilesPath(path); },
+    onSysInfoUpdate,
+    onFilesNavigate,
   });
 
   // ── Chat engine ───────────────────────────────────────────────
@@ -349,16 +351,11 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <div className="bg-grid" />
-      <div className="bg-glow bg-glow-1" />
-      <div className="bg-glow bg-glow-2" />
-      <div className="scanline" />
-
       {/* Setup overlay */}
       {showSetup && (
         <div style={{
           position:'fixed', inset:0, zIndex:500,
-          background:'rgba(3,5,12,0.97)',
+          background:'rgba(17,19,21,0.97)',
           display:'flex', alignItems:'center', justifyContent:'center',
         }}>
           <div style={{
@@ -372,7 +369,7 @@ export default function App() {
             <button
               onClick={() => { setShowSetup(false); setActivePanel('settings'); }}
               style={{
-                background:'rgba(0,212,255,0.1)', border:'1px solid var(--cyan-border)',
+                background:'var(--bg3)', border:'1px solid var(--cyan-border)',
                 color:'var(--cyan)', padding:'10px 24px', borderRadius:8,
                 fontFamily:'var(--mono)', fontSize:12, cursor:'pointer',
               }}

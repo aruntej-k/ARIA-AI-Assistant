@@ -9,8 +9,8 @@
 .panel-header {
   display: flex; align-items: center; gap: 12px;
   padding: 14px 20px; flex-shrink: 0;
-  border-bottom: 1px solid rgba(0,212,255,0.1);
-  background: rgba(5,8,16,0.8);
+  border-bottom: 1px solid rgba(var(--accent-rgb),0.1);
+  background: rgba(17,19,21,0.8);
 }
 .panel-title {
   font-family: var(--mono); font-size: 11px;
@@ -19,20 +19,20 @@
 }
 .panel-header input {
   flex: 1;
-  background: rgba(0,212,255,0.05);
-  border: 1px solid rgba(0,212,255,0.2);
+  background: rgba(var(--accent-rgb),0.05);
+  border: 1px solid rgba(var(--accent-rgb),0.2);
   border-radius: 7px; padding: 6px 12px;
   color: var(--text); font-family: var(--mono); font-size: 11px;
   outline: none; transition: border-color 0.2s;
 }
-.panel-header input:focus { border-color: rgba(0,212,255,0.5); }
+.panel-header input:focus { border-color: rgba(var(--accent-rgb),0.5); }
 
 .breadcrumb {
   padding: 8px 20px;
   display: flex; align-items: center; gap: 4px;
   font-family: var(--mono); font-size: 10px;
   color: var(--text-dim); flex-shrink: 0;
-  border-bottom: 1px solid rgba(0,212,255,0.06);
+  border-bottom: 1px solid rgba(var(--accent-rgb),0.06);
   background: rgba(0,0,0,0.2); overflow-x: auto;
 }
 .breadcrumb span { cursor: pointer; transition: color 0.15s; white-space: nowrap; }
@@ -51,17 +51,15 @@
 .file-item {
   display: flex; flex-direction: column; align-items: center;
   gap: 6px; padding: 14px 10px; border-radius: 10px;
-  background: rgba(0,212,255,0.03);
-  border: 1px solid rgba(0,212,255,0.08);
+  background: rgba(var(--accent-rgb),0.03);
+  border: 1px solid rgba(var(--accent-rgb),0.08);
   cursor: pointer; transition: all 0.15s; text-align: center;
   user-select: none;
 }
 .file-item:hover {
-  background: rgba(0,212,255,0.08);
-  border-color: rgba(0,212,255,0.25);
-  transform: translateY(-1px);
+  background: rgba(var(--accent-rgb),0.08);
+  border-color: rgba(var(--accent-rgb),0.25);
 }
-.file-item:active { transform: translateY(0); }
 .file-item .file-icon { font-size: 28px; }
 .file-item .file-name {
   font-family: var(--sans); font-size: 11px; color: var(--text-dim);
@@ -73,16 +71,16 @@
 
 .file-actions {
   padding: 10px 20px; flex-shrink: 0;
-  border-top: 1px solid rgba(0,212,255,0.08);
+  border-top: 1px solid rgba(var(--accent-rgb),0.08);
   display: flex; gap: 8px;
 }
 .action-btn {
   padding: 7px 14px; border-radius: 7px;
-  border: 1px solid rgba(0,212,255,0.2);
-  background: rgba(0,212,255,0.06);
+  border: 1px solid rgba(var(--accent-rgb),0.2);
+  background: rgba(var(--accent-rgb),0.06);
   cursor: pointer; font-family: var(--mono);
   font-size: 10px; color: var(--cyan);
   transition: all 0.15s; letter-spacing: 0.5px;
 }
-.action-btn:hover { background: rgba(0,212,255,0.15); border-color: rgba(0,212,255,0.4); }
+.action-btn:hover { background: rgba(var(--accent-rgb),0.15); border-color: rgba(var(--accent-rgb),0.4); }
 .action-btn:disabled { opacity: 0.4; cursor: default; }

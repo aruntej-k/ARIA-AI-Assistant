@@ -21,7 +21,7 @@
   letter-spacing: 2.5px; color: var(--cyan);
   text-transform: uppercase; margin-bottom: 14px;
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(0,212,255,0.1);
+  border-bottom: 1px solid rgba(var(--accent-rgb),0.1);
 }
 
 /* ── Row ──────────────────────────────────────────────────────── */
@@ -37,30 +37,30 @@
 .settings-row input[type="text"],
 .settings-row input[type="password"] {
   flex: 2;
-  background: rgba(0,212,255,0.05);
-  border: 1px solid rgba(0,212,255,0.2);
+  background: rgba(var(--accent-rgb),0.05);
+  border: 1px solid rgba(var(--accent-rgb),0.2);
   border-radius: 7px; padding: 8px 12px;
   color: var(--text); font-family: var(--mono);
   font-size: 11px; outline: none; transition: border-color 0.2s;
 }
-.settings-row input:focus { border-color: rgba(0,212,255,0.5); }
+.settings-row input:focus { border-color: rgba(var(--accent-rgb),0.5); }
 
 .btn-save {
   padding: 7px 16px; border-radius: 7px;
-  background: rgba(0,212,255,0.15);
+  background: rgba(var(--accent-rgb),0.15);
   border: 1px solid var(--cyan-border);
   color: var(--cyan); cursor: pointer;
   font-family: var(--mono); font-size: 10px;
   transition: all 0.15s; letter-spacing: 1px;
   white-space: nowrap;
 }
-.btn-save:hover:not(:disabled) { background: rgba(0,212,255,0.3); }
+.btn-save:hover:not(:disabled) { background: rgba(var(--accent-rgb),0.3); }
 .btn-save:disabled { opacity: 0.4; cursor: default; }
 
 .settings-select {
   flex: 2;
-  background: rgba(0,212,255,0.05);
-  border: 1px solid rgba(0,212,255,0.2);
+  background: rgba(var(--accent-rgb),0.05);
+  border: 1px solid rgba(var(--accent-rgb),0.2);
   border-radius: 7px; padding: 8px 12px;
   color: var(--text); font-family: var(--mono);
   font-size: 11px; outline: none; cursor: pointer;
@@ -99,13 +99,13 @@
 }
 .pull-input-row input {
   flex: 1;
-  background: rgba(0,212,255,0.05);
-  border: 1px solid rgba(0,212,255,0.2);
+  background: rgba(var(--accent-rgb),0.05);
+  border: 1px solid rgba(var(--accent-rgb),0.2);
   border-radius: 7px; padding: 8px 12px;
   color: var(--text); font-family: var(--mono);
   font-size: 11px; outline: none; transition: border-color 0.2s;
 }
-.pull-input-row input:focus { border-color: rgba(0,212,255,0.5); }
+.pull-input-row input:focus { border-color: rgba(var(--accent-rgb),0.5); }
 .pull-status {
   font-family: var(--mono); font-size: 9px; margin-top: -4px;
 }
@@ -115,9 +115,9 @@
 .model-chip {
   padding: 3px 9px; border-radius: 4px;
   font-family: var(--mono); font-size: 9px;
-  border: 1px solid rgba(0,212,255,0.2);
+  border: 1px solid rgba(var(--accent-rgb),0.2);
   color: var(--text-dim); cursor: pointer;
-  background: rgba(0,212,255,0.04);
+  background: rgba(var(--accent-rgb),0.04);
   transition: all 0.15s; letter-spacing: 0.3px;
 }
 .model-chip:hover { color: var(--cyan); border-color: var(--cyan-border); }
@@ -130,7 +130,7 @@
   font-family: var(--mono); font-size: 9px;
   color: var(--cyan);
   background: rgba(0,0,0,0.4);
-  border: 1px solid rgba(0,212,255,0.1);
+  border: 1px solid rgba(var(--accent-rgb),0.1);
   border-radius: 6px; padding: 10px;
   white-space: pre-wrap; word-break: break-all;
   max-height: 200px; overflow-y: auto;
@@ -143,8 +143,8 @@
 }
 .info-card {
   padding: 14px; border-radius: 10px;
-  background: rgba(0,212,255,0.04);
-  border: 1px solid rgba(0,212,255,0.1);
+  background: rgba(var(--accent-rgb),0.04);
+  border: 1px solid rgba(var(--accent-rgb),0.1);
 }
 .info-label {
   font-family: var(--mono); font-size: 8px;

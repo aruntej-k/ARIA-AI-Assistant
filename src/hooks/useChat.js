@@ -62,7 +62,9 @@ export function useChat({
   const [history,      setHistory]      = useState([]);
   const [isLoading,    setIsLoading]    = useState(false);
   const [fuzzyPending, setFuzzyPending] = useState(null);
+  const messagesRef = useRef(messages);
   const runningActionIds = useRef(new Set());
+  messagesRef.current = messages;
 
   // Cache the system prompt — rebuild only when sysInfo changes
   const promptRef = useRef('');
@@ -148,10 +150,11 @@ export function useChat({
     let accumulated  = '';
     let done         = false;
 
-    // Batching: buffer tokens and flush every 30ms to avoid per-token re-renders
+    // Batch tokens to avoid re-rendering the message list for every token.
     let pendingText  = '';
     let flushTimer   = null;
     const flushNow = () => {
+      flushTimer = null;
       if (!pendingText || done) return;
       const snap = pendingText;
       pendingText = '';
@@ -178,14 +181,14 @@ export function useChat({
       if (done) return;
       accumulated += token;
       pendingText  = accumulated; // always flush the full accumulated visible text
-      clearTimeout(flushTimer);
-      flushTimer = setTimeout(flushNow, 30);
+      if (!flushTimer) flushTimer = setTimeout(flushNow, 50);
     });
 
     window.aria.onStreamDone(async (fullText) => {
       if (done) return;
       done = true;
       clearTimeout(flushTimer);
+      flushTimer = null;
       clearInterval(elapsedTimer);
       window.aria.removeStreamListeners();
       setIsLoading(false);
@@ -210,6 +213,7 @@ export function useChat({
       if (done) return;
       done = true;
       clearTimeout(flushTimer);
+      flushTimer = null;
       clearInterval(elapsedTimer);
       window.aria.removeStreamListeners();
       setIsLoading(false);
@@ -220,6 +224,7 @@ export function useChat({
     if (!done && !r.ok) {
       done = true;
       clearTimeout(flushTimer);
+      flushTimer = null;
       clearInterval(elapsedTimer);
       window.aria.removeStreamListeners();
       setIsLoading(false);
@@ -260,7 +265,7 @@ export function useChat({
   }, [geminiApiKey, parseAndRun, addAiMsg, pushHistory]);
 
   const confirmAction = useCallback(async (messageId) => {
-    const message = messages.find(item => item.id === messageId);
+    const message = messagesRef.current.find(item => item.id === messageId);
     if (!message?.pendingAction || runningActionIds.current.has(messageId)) return;
 
     runningActionIds.current.add(messageId);
@@ -282,7 +287,7 @@ export function useChat({
     if (result?.ok && message.pendingAction.action !== 'run_cmd' && message.originalPhrase) {
       await memorySave(message.originalPhrase, message.pendingAction);
     }
-  }, [messages, runAction, memorySave, updateStreamMsg]);
+  }, [runAction, memorySave, updateStreamMsg]);
 
   const dismissAction = useCallback((messageId) => {
     updateStreamMsg(messageId, {

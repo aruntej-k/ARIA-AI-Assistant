@@ -35,7 +35,7 @@ export default function AppsPanel({ showToast }) {
 
   return (
     <div id="panel-apps">
-      <div className="panel-header" style={{ borderBottom:'1px solid rgba(0,212,255,0.1)', background:'rgba(5,8,16,0.8)' }}>
+      <div className="panel-header" style={{ borderBottom:'1px solid rgba(var(--accent-rgb),0.1)', background:'rgba(17,19,21,0.8)' }}>
         <span className="panel-title">🚀 Quick Launch</span>
       </div>
       <div className="apps-grid">

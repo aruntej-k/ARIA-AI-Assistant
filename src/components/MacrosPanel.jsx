@@ -35,7 +35,7 @@ export default function MacrosPanel({
         <span className="panel-title">⚡ Learned Commands</span>
         <button
           className="action-btn"
-          style={{ color:'var(--red)', borderColor:'rgba(255,60,60,0.3)', marginLeft:'auto' }}
+          style={{ color:'var(--red)', borderColor:'rgba(190,125,130,0.3)', marginLeft:'auto' }}
           onClick={onClearAll}
         >
           🗑 Clear All

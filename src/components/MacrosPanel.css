@@ -10,7 +10,7 @@
   font-family: var(--mono); font-size: 9px;
   color: var(--text-faint); letter-spacing: 0.5px;
   padding: 8px 20px 10px; line-height: 1.6;
-  border-bottom: 1px solid rgba(0,212,255,0.06);
+  border-bottom: 1px solid rgba(var(--accent-rgb),0.06);
   flex-shrink: 0;
 }
 
@@ -22,22 +22,22 @@
 
 .macro-item {
   display: flex; align-items: center; gap: 10px;
-  background: rgba(0,212,255,0.04);
-  border: 1px solid rgba(0,212,255,0.12);
+  background: rgba(var(--accent-rgb),0.04);
+  border: 1px solid rgba(var(--accent-rgb),0.12);
   border-radius: 8px; padding: 10px 12px;
   transition: border-color 0.15s;
 }
-.macro-item:hover { border-color: rgba(0,212,255,0.28); }
+.macro-item:hover { border-color: rgba(var(--accent-rgb),0.28); }
 
 .macro-run {
   width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0;
-  background: rgba(0,212,255,0.1);
-  border: 1px solid rgba(0,212,255,0.2);
+  background: rgba(var(--accent-rgb),0.1);
+  border: 1px solid rgba(var(--accent-rgb),0.2);
   display: flex; align-items: center; justify-content: center;
   cursor: pointer; font-size: 11px; color: var(--cyan);
   transition: all 0.15s;
 }
-.macro-run:hover { background: rgba(0,212,255,0.22); transform: scale(1.08); }
+.macro-run:hover { background: rgba(var(--accent-rgb),0.22); }
 
 .macro-body { flex: 1; min-width: 0; }
 .macro-label {
@@ -60,4 +60,4 @@
   transition: opacity 0.15s; padding: 2px 4px; flex-shrink: 0;
 }
 .macro-btn:hover { opacity: 1; }
-.macro-btn.delete:hover { color: #ff4444; }
+.macro-btn.delete:hover { color: #be7d82; }

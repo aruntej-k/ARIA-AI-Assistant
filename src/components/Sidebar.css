@@ -1,8 +1,8 @@
 #sidebar {
   width: 220px;
   flex-shrink: 0;
-  background: rgba(6,10,22,0.9);
-  border-right: 1px solid rgba(0,212,255,0.1);
+  background: rgba(22,25,28,0.9);
+  border-right: 1px solid rgba(var(--accent-rgb),0.1);
   display: flex;
   flex-direction: column;
   padding: 16px 0;
@@ -20,7 +20,7 @@
 
 .sidebar-divider {
   height: 1px;
-  background: rgba(0,212,255,0.08);
+  background: rgba(var(--accent-rgb),0.08);
   margin: 8px 12px;
 }
 
@@ -40,11 +40,11 @@
 }
 .nav-item:hover {
   color: var(--text);
-  background: rgba(0,212,255,0.04);
+  background: rgba(var(--accent-rgb),0.04);
 }
 .nav-item.active {
   color: var(--cyan);
-  background: rgba(0,212,255,0.07);
+  background: rgba(var(--accent-rgb),0.07);
   border-left-color: var(--cyan);
 }
 .nav-item .nav-icon {
@@ -58,7 +58,7 @@
   font-size: 9px;
   padding: 1px 5px;
   border-radius: 3px;
-  background: rgba(0,212,255,0.15);
+  background: rgba(var(--accent-rgb),0.15);
   color: var(--cyan);
   border: 1px solid var(--cyan-border);
 }
@@ -77,7 +77,7 @@
   transition: all 0.15s;
   letter-spacing: 0.5px;
 }
-.quick-path:hover { background: rgba(0,212,255,0.06); color: var(--cyan); }
+.quick-path:hover { background: rgba(var(--accent-rgb),0.06); color: var(--cyan); }
 .quick-path .folder-icon { font-size: 12px; }
 
 /* AI Widget */
@@ -87,8 +87,8 @@
 }
 
 .ai-widget {
-  background: rgba(0,212,255,0.04);
-  border: 1px solid rgba(0,212,255,0.12);
+  background: rgba(var(--accent-rgb),0.04);
+  border: 1px solid rgba(var(--accent-rgb),0.12);
   border-radius: 10px;
   padding: 12px;
 }
@@ -117,8 +117,8 @@
   flex: 1;
   padding: 5px 8px;
   border-radius: 6px;
-  border: 1px solid rgba(0,212,255,0.2);
-  background: rgba(0,212,255,0.06);
+  border: 1px solid rgba(var(--accent-rgb),0.2);
+  background: rgba(var(--accent-rgb),0.06);
   color: var(--text-dim);
   cursor: pointer;
   font-family: var(--mono);
@@ -126,7 +126,7 @@
   transition: all 0.15s;
   letter-spacing: 0.5px;
 }
-.ai-widget-btn:hover { background: rgba(0,212,255,0.14); color: var(--cyan); }
+.ai-widget-btn:hover { background: rgba(var(--accent-rgb),0.14); color: var(--cyan); }
 
 .sidebar-version {
   font-family: var(--mono);

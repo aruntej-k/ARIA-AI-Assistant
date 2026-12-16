@@ -11,12 +11,12 @@ const SUGGESTIONS = [
 ];
 
 // ── Single message bubble ────────────────────────────────────────
-function Message({ msg, onConfirmAction, onDismissAction }) {
+const Message = React.memo(function Message({ msg, onConfirmAction, onDismissAction }) {
   const isUser = msg.role === 'user';
   const bubbleHtml = msg.isStreaming
     ? (msg.text
-        ? fmt(msg.text) + '<span class="cursor-blink">▌</span>'
-        : '<span style="opacity:.4">thinking…</span><span class="cursor-blink">▌</span>')
+        ? fmt(msg.text)
+        : '<span style="opacity:.4">thinking…</span>')
     : fmt(msg.text || '');
 
   return (
@@ -73,7 +73,7 @@ function Message({ msg, onConfirmAction, onDismissAction }) {
       </div>
     </div>
   );
-}
+});
 
 function CommandDraft({ command, title, onDismiss }) {
   const [copyMessage, setCopyMessage] = useState('');
@@ -152,7 +152,8 @@ export default function ChatPanel({
 
   // Auto-scroll to bottom
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const isStreaming = messages[messages.length - 1]?.isStreaming;
+    messagesEndRef.current?.scrollIntoView({ behavior: isStreaming ? 'auto' : 'smooth' });
   }, [messages]);
 
   // ── Input handling ────────────────────────────────────────────
@@ -295,7 +296,7 @@ export default function ChatPanel({
             onDismissAction={onDismissAction}
           />
         ))}
-        {isLoading && messages[messages.length - 1]?.role === 'user' && !messages.some(m => m.isStreaming) && (
+        {isLoading && messages[messages.length - 1]?.role === 'user' && (
           <TypingIndicator />
         )}
         <div ref={messagesEndRef} />
